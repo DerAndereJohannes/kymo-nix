@@ -20,11 +20,11 @@
     "kymo-nightly": {
       "flake": false,
       "locked": {
-        "lastModified": 1796048341,
-        "narHash": "sha256-0URAjFIRQqkm2HX7csHUGpwEAWg0jtzUlkxGzZHLL5s=",
+        "lastModified": 1796056493,
+        "narHash": "sha256-c6jJlYlPA55CONAskcO5cBIXaoTXGnbZaSjq3kuGCUA=",
         "owner": "cbrnr",
         "repo": "kymo",
-        "rev": "a8892f15add4cbe499f3b4bb08ddd09ebfdd5c2c",
+        "rev": "63696ea012b0cfa09df25f05ad70be8b8c890e4b",
         "type": "github"
       },
       "original": {
