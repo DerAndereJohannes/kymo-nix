@@ -8,6 +8,11 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
+
+env:
+  BOT: kymo-nix-updater[bot]
 
 jobs:
   build:
@@ -21,8 +26,32 @@ jobs:
           primary-key: nix-${{ hashFiles('flake.nix', 'flake.lock') }}
           restore-prefixes-first-match: nix-
           gc-max-store-size-linux: 1G
+      # PR caches are invisible to main, so reuse the bot PR's build via its artifact.
+      # Only the bot's PRs: imported paths are trusted without a rebuild.
+      - name: Import build from merged update PR
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '.[] | select(.user.login == env.BOT) | .number')
+          head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
+          run=$(gh run list --workflow ci.yml --event pull_request --commit "$head" \
+            --status success --json databaseId --jq '.[0].databaseId')
+          gh run download "$run" -n nix-store -D "$RUNNER_TEMP/nix-store"
+          nix copy --all --no-check-sigs --from "file://$RUNNER_TEMP/nix-store"
       - run: nix flake check
       - run: nix build .#kymo .#kymo-nightly -L
       - run: |
           ./result/bin/kymo --version
           ./result-1/bin/kymo --version
+      - name: Export build for main
+        if: github.event.pull_request.user.login == env.BOT
+        run: nix copy --to "file://$RUNNER_TEMP/nix-store?compression=zstd" ./result ./result-1
+      - if: github.event.pull_request.user.login == env.BOT
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nix-store
+          path: ${{ runner.temp }}/nix-store
+          retention-days: 3
