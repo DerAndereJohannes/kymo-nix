@@ -79,6 +79,9 @@
               'if false && self.options.settings.check_updates'
           '';
 
+          # Upstream's line tables would be stripped anyway: skip generating them.
+          env.CARGO_PROFILE_RELEASE_DEBUG = "false";
+
           cargoBuildFlags = [
             "-p"
             "kymo"
