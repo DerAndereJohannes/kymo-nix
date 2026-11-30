@@ -1,0 +1,74 @@
+# Daily: PRs moving `kymo` to the latest release and `kymo-nightly` to upstream main,
+# merged automatically once CI passes.
+name: Update Kymo
+
+on:
+  schedule:
+    - cron: "0 20 * * *"
+      timezone: Europe/Paris
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Move kymo to the latest release
+        id: update
+        run: |
+          tag=$(gh api repos/cbrnr/kymo/releases/latest --jq .tag_name)
+          sed -i "s|github:cbrnr/kymo/v[^\"]*|github:cbrnr/kymo/$tag|" flake.nix
+          nix flake update kymo
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        id: pr
+        with:
+          branch: update-kymo
+          commit-message: "bump: version ${{ steps.update.outputs.version }}"
+          title: "bump: version ${{ steps.update.outputs.version }}"
+          body: "Kymo [${{ steps.update.outputs.tag }}](https://github.com/cbrnr/kymo/releases/tag/${{ steps.update.outputs.tag }})."
+
+      - name: Run CI and merge once it passes
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        run: |
+          gh workflow run ci.yml --ref update-kymo
+          gh pr merge --auto --squash ${{ steps.pr.outputs.pull-request-number }}
+
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Move kymo-nightly to upstream main
+        id: update
+        run: |
+          nix flake update kymo-nightly
+          # <Cargo.toml version>+<commit>, as the package is named
+          echo "version=$(nix eval --raw .#kymo-nightly.version)" >> "$GITHUB_OUTPUT"
+
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        id: pr
+        with:
+          branch: update-kymo-nightly
+          commit-message: "chore: update kymo-nightly to ${{ steps.update.outputs.version }}"
+          title: "chore: update kymo-nightly to ${{ steps.update.outputs.version }}"
+          body: "kymo-nightly to the latest commit on upstream main."
+
+      - name: Run CI and merge once it passes
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        run: |
+          gh workflow run ci.yml --ref update-kymo-nightly
+          gh pr merge --auto --squash ${{ steps.pr.outputs.pull-request-number }}
