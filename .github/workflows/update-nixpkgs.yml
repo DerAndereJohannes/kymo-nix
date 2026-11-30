@@ -3,14 +3,13 @@ name: Update nixpkgs
 
 on:
   schedule:
-    - cron: "0 20 * * 1"
+    - cron: "37 19 * * 1"
       timezone: Europe/Paris
   workflow_dispatch:
 
+# PRs are opened as the GitHub App, so CI runs on them without approval.
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -19,6 +18,11 @@ jobs:
   nixpkgs:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
@@ -33,13 +37,14 @@ jobs:
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         id: pr
         with:
+          token: ${{ steps.app.outputs.token }}
           branch: update-nixpkgs
           commit-message: "chore: update nixpkgs to ${{ steps.update.outputs.version }}"
           title: "chore: update nixpkgs to ${{ steps.update.outputs.version }}"
           body: "nixpkgs to the latest nixos-unstable."
 
-      - name: Run CI and merge once it passes
+      - name: Merge once CI passes
         if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
-        run: |
-          gh workflow run ci.yml --ref update-nixpkgs
-          gh pr merge --auto --squash ${{ steps.pr.outputs.pull-request-number }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh pr merge --auto --squash ${{ steps.pr.outputs.pull-request-number }}

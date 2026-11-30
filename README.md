@@ -53,9 +53,21 @@ nix run github:DerAndereJohannes/kymo-nix -- recording.vhdr
 
 Without home-manager: `environment.systemPackages = [ pkgs.kymo ];`. The overlay builds with your nixpkgs, which needs to be nixos-26.05 or newer (Kymo needs Rust 1.95).
 
+## Updates
+
+GitHub Actions keep the inputs current, each as a pull request merged once CI builds it:
+
+| Input          | Follows              | Checked                    |
+| -------------- | -------------------- | -------------------------- |
+| `kymo`         | latest Kymo release  | daily, 20:37 Paris time    |
+| `kymo-nightly` | Kymo's main branch   | daily, 20:37 Paris time    |
+| `nixpkgs`      | nixos-unstable       | Mondays, 19:37 Paris time  |
+
+Updates that break the build get fixed by hand, while the main branch always stays working.
+
 ## Choose a version
 
-`kymo` is the latest release, `kymo-nightly` upstream main; both are updated daily, nixpkgs weekly, once they build. Either can point elsewhere in your flake, e.g. `kymo`:
+`kymo` is the latest release, `kymo-nightly` upstream main. For another version, override `kymo` in your flake:
 
 ```nix
 inputs.kymo-nix.inputs.kymo.url = "github:cbrnr/kymo/v0.1.0";     # a release
