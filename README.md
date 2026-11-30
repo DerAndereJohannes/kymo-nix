@@ -39,7 +39,7 @@ nix run github:DerAndereJohannes/kymo-nix -- recording.vhdr
 
               home-manager.useGlobalPkgs = true;
               home-manager.users.alice = {
-                home.packages = [ pkgs.kymo ]; # or pkgs.kymo-main
+                home.packages = [ pkgs.kymo ]; # or pkgs.kymo-nightly
                 # ...
               };
             }
@@ -55,7 +55,7 @@ Without home-manager: `environment.systemPackages = [ pkgs.kymo ];`. The overlay
 
 ## Choose a version
 
-`kymo` is the latest release, `kymo-main` upstream main. Either can point elsewhere in your flake, e.g. `kymo`:
+`kymo` is the latest release, `kymo-nightly` upstream main; both are updated daily, nixpkgs weekly, once they build. Either can point elsewhere in your flake, e.g. `kymo`:
 
 ```nix
 inputs.kymo-nix.inputs.kymo.url = "github:cbrnr/kymo/v0.1.0";     # a release

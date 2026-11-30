@@ -17,7 +17,7 @@
         "type": "github"
       }
     },
-    "kymo-main": {
+    "kymo-nightly": {
       "flake": false,
       "locked": {
         "lastModified": 1795455152,
@@ -52,7 +52,7 @@
     "root": {
       "inputs": {
         "kymo": "kymo",
-        "kymo-main": "kymo-main",
+        "kymo-nightly": "kymo-nightly",
         "nixpkgs": "nixpkgs"
       }
     }

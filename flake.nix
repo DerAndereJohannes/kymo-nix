@@ -1,18 +1,18 @@
 # Kymo (github.com/cbrnr/kymo) on Nix.
 #
-# nix run ~/git/kymo-nix -- file.vhdr    the viewer, with desktop entry, icons and file types
-# nix run ~/git/kymo-nix#kymo-main       the viewer from upstream main
-# nix develop ~/git/kymo-nix             dev shell for a kymo checkout (real GPU)
-# kymo-ci / nix run ~/git/kymo-nix#ci    CI's checks on lavapipe, in a kymo checkout;
-#                                        arguments go to `cargo test`
-# nix develop ~/git/kymo-nix#test        single tests on lavapipe
+#   nix run github:DerAndereJohannes/kymo-nix -- file.vhdr   viewer, latest release
+#   nix run github:DerAndereJohannes/kymo-nix#kymo-nightly   viewer, upstream main
 #
-# overlays.default adds pkgs.kymo (the latest release) and pkgs.kymo-main, built with the
-# user's nixpkgs. Their sources are the `kymo` and `kymo-main` inputs; users pick another
-# in their own flake, e.g. inputs.kymo-nix.inputs.kymo.url = "github:cbrnr/kymo/<commit>".
+# In a kymo checkout:
+#   nix develop github:DerAndereJohannes/kymo-nix        dev shell (real GPU)
+#   nix run github:DerAndereJohannes/kymo-nix#ci         CI checks on lavapipe
+#   nix develop github:DerAndereJohannes/kymo-nix#test   dev shell for single tests on lavapipe
+# In the dev shell, `kymo-ci` runs the CI checks; its args go to `cargo test`.
 #
-# From the host: the viewer needs the GPU driver (NixOS: hardware.graphics; elsewhere
-# nixGL); the CI checks need nothing.
+# overlays.default adds pkgs.kymo and pkgs.kymo-nightly, built with the user's nixpkgs.
+# Other source: inputs.kymo-nix.inputs.kymo.url = "github:cbrnr/kymo/<commit>".
+#
+# The viewer needs the host's GPU driver (NixOS: hardware.graphics; elsewhere nixGL).
 {
   description = "Kymo, a viewer for large EEG/MEG recordings: package, overlay and dev shells";
 
@@ -22,7 +22,7 @@
       url = "github:cbrnr/kymo/v0.3.0";
       flake = false;
     };
-    kymo-main = {
+    kymo-nightly = {
       url = "github:cbrnr/kymo";
       flake = false;
     };
@@ -32,7 +32,7 @@
     {
       nixpkgs,
       kymo,
-      kymo-main,
+      kymo-nightly,
       ...
     }:
     let
@@ -40,8 +40,8 @@
       forAllSystems =
         f: lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: f nixpkgs.legacyPackages.${system});
 
-      # winit and wgpu dlopen these. An RPATH in kymo's binaries finds them, without
-      # LD_LIBRARY_PATH leaking them into every other program.
+      # dlopen'd by winit and wgpu. Found via RPATH, so LD_LIBRARY_PATH doesn't leak into
+      # child processes.
       libraryPath =
         pkgs:
         lib.makeLibraryPath (
@@ -65,25 +65,31 @@
         pkgs: src:
         pkgs.rustPlatform.buildRustPackage {
           pname = "kymo";
-          # Cargo.toml's version and the commit, which says what was built for a release,
-          # main and a single commit alike; a local source has no commit.
+          # <Cargo.toml version>+<commit>; a local source has no commit.
           version = "${(lib.importTOML "${src}/Cargo.toml").workspace.package.version}+${
             src.shortRev or src.dirtyShortRev or "local"
           }";
           inherit src;
           cargoLock.lockFile = "${src}/Cargo.lock";
 
+          # Nix handles updates: no startup update check.
+          postPatch = ''
+            substituteInPlace crates/kymo/src/app.rs --replace-fail \
+              'if self.options.settings.check_updates' \
+              'if false && self.options.settings.check_updates'
+          '';
+
           cargoBuildFlags = [
             "-p"
             "kymo"
           ];
-          # As the AUR package: the viewer's tests need a GPU and fonts (kymo-ci runs them).
+          # Viewer tests need a GPU and fonts; kymo-ci runs them.
           cargoTestFlags = [
             "-p"
             "kymo-core"
           ];
 
-          # As the release archive (.github/workflows/binaries.yml).
+          # Same files as upstream's Linux release archive.
           postInstall = ''
             install -Dm644 packaging/linux/kymo.desktop $out/share/applications/kymo.desktop
             install -Dm644 packaging/linux/kymo.xml $out/share/mime/packages/kymo.xml
@@ -94,7 +100,7 @@
             install -Dm644 crates/kymo/assets/kymo.svg $out/share/icons/hicolor/scalable/apps/kymo.svg
           '';
 
-          # After fixup, which would shrink it away again.
+          # After fixup, whose RPATH shrinking would drop it.
           postFixup = ''
             patchelf --add-rpath ${libraryPath pkgs} $out/bin/kymo
           '';
@@ -120,7 +126,7 @@
           rustflags = "-C link-arg=-Wl,-rpath,${libraryPath pkgs}";
           release = mkKymo pkgs kymo;
 
-          # As CI: lavapipe instead of the GPU, and fixed fonts instead of the system's.
+          # As upstream CI: lavapipe instead of the GPU, fixed fonts instead of the system's.
           ciEnv = {
             VK_DRIVER_FILES = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.parsed.cpu.name}.json";
             KYMO_REQUIRE_GPU = "1";
@@ -157,7 +163,7 @@
           inherit ci;
           packages = {
             kymo = release;
-            kymo-main = mkKymo pkgs kymo-main;
+            kymo-nightly = mkKymo pkgs kymo-nightly;
             default = release;
           };
           shells = {
@@ -169,7 +175,7 @@
     {
       overlays.default = final: prev: {
         kymo = mkKymo final kymo;
-        kymo-main = mkKymo final kymo-main;
+        kymo-nightly = mkKymo final kymo-nightly;
       };
       packages = forAllSystems (pkgs: (perSystem pkgs).packages);
       devShells = forAllSystems (pkgs: (perSystem pkgs).shells);
