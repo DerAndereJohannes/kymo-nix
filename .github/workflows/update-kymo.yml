@@ -4,8 +4,7 @@ name: Update Kymo
 
 on:
   schedule:
-    - cron: "37 20 * * *"
-      timezone: Europe/Paris
+    - cron: "36 2 * * *"
   workflow_dispatch:
 
 # PRs are opened as the GitHub App, so CI runs on them without approval.

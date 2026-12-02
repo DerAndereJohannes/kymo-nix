@@ -59,9 +59,9 @@ GitHub Actions keep the inputs current, each as a pull request merged once CI bu
 
 | Input          | Follows              | Checked                    |
 | -------------- | -------------------- | -------------------------- |
-| `kymo`         | latest Kymo release  | daily, 20:37 Paris time    |
-| `kymo-nightly` | Kymo's main branch   | daily, 20:37 Paris time    |
-| `nixpkgs`      | nixos-unstable       | Mondays, 19:37 Paris time  |
+| `kymo`         | latest Kymo release  | daily, 02:36 UTC           |
+| `kymo-nightly` | Kymo's main branch   | daily, 02:36 UTC           |
+| `nixpkgs`      | nixos-unstable       | Mondays, 01:36 UTC         |
 
 Updates that break the build get fixed by hand, while the main branch always stays working.
 
