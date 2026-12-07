@@ -3,16 +3,16 @@
     "kymo": {
       "flake": false,
       "locked": {
-        "lastModified": 1796407136,
-        "narHash": "sha256-byfcCrlW9SsFZhPu191R+ulLQP67/5fQu5bfkqcv/S0=",
+        "lastModified": 1796641190,
+        "narHash": "sha256-b5T1BydulcPVZe4XCQRBhdY19YYKJi16p1EJNeYS2hU=",
         "owner": "cbrnr",
         "repo": "kymo",
-        "rev": "758cccc4b5a41f681e7ffe2f0c3994bbd372eb62",
+        "rev": "a53155642f1c7572802ed2d5ddf1b76fdc7a683f",
         "type": "github"
       },
       "original": {
         "owner": "cbrnr",
-        "ref": "v0.4.0",
+        "ref": "v0.5.0",
         "repo": "kymo",
         "type": "github"
       }
