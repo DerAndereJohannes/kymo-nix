@@ -72,6 +72,9 @@
           inherit src;
           cargoLock.lockFile = "${src}/Cargo.lock";
 
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.aws-lc ];
+
           # Nix handles updates: no startup update check.
           postPatch = ''
             substituteInPlace crates/kymo/src/app.rs --replace-fail \
