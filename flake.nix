@@ -19,7 +19,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     kymo = {
-      url = "github:cbrnr/kymo/v0.5.1";
+      url = "github:cbrnr/kymo/v0.6.0";
       flake = false;
     };
     kymo-nightly = {
